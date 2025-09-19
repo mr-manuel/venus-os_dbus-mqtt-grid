@@ -77,6 +77,9 @@ if "DEFAULT" in config and "device_type" in config["DEFAULT"]:
     elif config["DEFAULT"]["device_type"] == "heatpump":
         device_type = "heatpump"
         device_type_name = "Heat Pump"
+    elif config["DEFAULT"]["device_type"] == "pvinverter":
+        device_type = "pvinverter"
+        device_type_name = "PV Inverter"
     else:
         logging.warning('The "device_type" in the "config.ini" is not set to an allowed type. Check the config.sample.ini for allowed types. Fallback to "grid" for now.')
         device_type = "grid"
@@ -97,6 +100,12 @@ if "DEFAULT" in config and "power_threshold_per_phase" in config["DEFAULT"]:
     power_threshold_per_phase = int(config["DEFAULT"]["power_threshold_per_phase"])
 else:
     power_threshold_per_phase = 230 * 100  # 230 V * 100 A
+
+# for pv inverter, get position
+if "DEFAULT" in config and "position_pv_inverter" in config["DEFAULT"]:
+    position_pv_inverter = int(config["DEFAULT"]["position_pv_inverter"])
+else:
+    position_pv_inverter = 0 # AC Input 1
 
 
 # set variables
@@ -340,6 +349,11 @@ class DbusMqttGridService:
         self._dbusservice.add_path("/Connected", 1)
 
         self._dbusservice.add_path("/Latency", None)
+
+        if device_type == "pvinverter":
+            self._dbusservice.add_path("/IsGenericEnergyMeter", 1)
+            self._dbusservice.add_path("/Position", position_pv_inverter)
+
 
         for path, settings in self._paths.items():
             self._dbusservice.add_path(
